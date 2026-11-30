@@ -16,7 +16,8 @@ public class ReportService implements ReportPanel.Source {
 
     private int currentUserId() {
         PlayerAuthService.UserSession session = Main.getCurrentSession();
-        return session == null ? -1 : session.id();
+        if (session == null) return -1;
+        return session.id();
     }
 
     public List<String> getCampaignNames() {
@@ -24,14 +25,17 @@ public class ReportService implements ReportPanel.Source {
         boolean admin = isAdmin();
         int userId = currentUserId();
 
-        String sql = admin
-                ? "SELECT DISTINCT campaign_name FROM Campaign " +
+        String sql;
+        if (admin) {
+            sql = "SELECT DISTINCT campaign_name FROM Campaign " +
                   "WHERE campaign_name IS NOT NULL AND campaign_name <> '' " +
-                  "ORDER BY campaign_name"
-                : "SELECT DISTINCT campaign_name FROM Campaign " +
+                  "ORDER BY campaign_name";
+        } else {
+            sql = "SELECT DISTINCT campaign_name FROM Campaign " +
                   "WHERE campaign_name IS NOT NULL AND campaign_name <> '' " +
                   "  AND (user_id = ? OR user_id IS NULL) " +
                   "ORDER BY campaign_name";
+        }
 
         try (Connection conn = DBConnection.get();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -219,7 +223,8 @@ public class ReportService implements ReportPanel.Source {
                     Object[] row = new Object[colCount];
                     for (int c = 1; c <= colCount; c++) {
                         Object val = rs.getObject(c);
-                        row[c - 1] = (val == null) ? "NULL" : val;
+                        if (val == null) row[c - 1] = "NULL";
+                        else row[c - 1] = val;
                     }
                     rows.add(row);
                 }
