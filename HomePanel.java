@@ -1,8 +1,8 @@
-import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.*;
+import javax.swing.*;
 
 public class HomePanel extends Theme.NightPanel {
 
@@ -38,7 +38,6 @@ public class HomePanel extends Theme.NightPanel {
         add(foot, BorderLayout.SOUTH);
     }
 
-    // ------------------------------------------------------------------
     private static class TitleBanner extends JComponent {
         TitleBanner() { setPreferredSize(new Dimension(10, 170)); }
 
@@ -62,7 +61,6 @@ public class HomePanel extends Theme.NightPanel {
             g2.setPaint(new GradientPaint(0, ty - 38, Theme.GOLD_LIGHT, 0, ty + 4, Theme.GOLD_DARK));
             g2.drawString(title, tx, ty);
 
-            // ornamental divider
             int y = 128;
             g2.setPaint(new GradientPaint(cx - 230, y, Theme.alpha(Theme.GOLD, 0), cx - 14, y, Theme.GOLD));
             g2.setStroke(new BasicStroke(1.6f));
@@ -84,7 +82,6 @@ public class HomePanel extends Theme.NightPanel {
         }
     }
 
-    // ------------------------------------------------------------------
     private static class RealmCard extends JComponent {
         private static final int LIFT = 10;
         private final String icon, title, tagline, blurb;
@@ -117,7 +114,6 @@ public class HomePanel extends Theme.NightPanel {
             int w = getWidth(), h = getHeight() - LIFT;
             g2.translate(0, LIFT - LIFT * hover);
 
-            // shadow
             g2.setColor(new Color(0, 0, 0, (int) (80 + 40 * hover)));
             g2.fill(new RoundRectangle2D.Float(6, 10, w - 12, h - 6, 26, 26));
 
@@ -158,7 +154,6 @@ public class HomePanel extends Theme.NightPanel {
                 y += 19;
             }
 
-            // enter pill
             int bw = w - 64, bh = 38, bx = 32, by = h - 62;
             RoundRectangle2D pill = new RoundRectangle2D.Float(bx, by, bw, bh, 20, 20);
             g2.setPaint(new GradientPaint(0, by, Theme.alpha(Theme.GOLD, (int) (hover * 255)), 0, by + bh,

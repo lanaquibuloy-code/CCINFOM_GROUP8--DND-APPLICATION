@@ -6,10 +6,7 @@ import java.sql.ResultSetMetaData;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Contains all report SQL queries for the database application and plugs into
- * {@link ReportPanel.Source} via {@link #run(String, ReportPanel.Period)}.
- */
+
 public class ReportService implements ReportPanel.Source {
 
     private boolean isAdmin() {

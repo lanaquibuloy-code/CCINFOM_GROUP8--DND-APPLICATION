@@ -1,13 +1,11 @@
 import java.awt.*;
 import java.awt.geom.*;
 
-/** Vector icons for the four realms, drawn with Java2D (no image files needed). */
 public final class Icons {
     private Icons() {}
 
     public static final String CAMPAIGN = "campaign", CHARACTER = "character", ITEM = "item", RULES = "rules";
 
-    /** Round glowing badge with an icon inside. hover is 0..1. */
     public static void medallion(Graphics2D g, String kind, double cx, double cy, double r, Color accent, float hover) {
         medallion(g, kind, cx, cy, r, accent, hover, 1.9);
     }
@@ -33,7 +31,6 @@ public final class Icons {
         return new Color(Math.min(255, c.getRed() + 60), Math.min(255, c.getGreen() + 60), Math.min(255, c.getBlue() + 60));
     }
 
-    /** fg = colour of the icon body, cut = colour of the details cut out of it. */
     public static void paint(Graphics2D g0, String kind, double cx, double cy, double u, Color fg, Color cut) {
         Graphics2D g = (Graphics2D) g0.create();
         g.setColor(fg);

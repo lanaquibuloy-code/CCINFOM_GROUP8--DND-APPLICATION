@@ -8,10 +8,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * The Report tab that lives inside every realm.
- * This allows which report can be seen from a user or a player.
- */
 public class ReportPanel extends JPanel implements Refreshable {
 
     public enum Mode {

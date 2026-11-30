@@ -1,8 +1,7 @@
+import java.awt.*;
 import javax.swing.*;
 import javax.swing.border.*;
-import java.awt.*;
 
-/** Message boxes that match the fantasy theme (replacing the grey JOptionPane). */
 public final class Dialogs {
     private Dialogs() {}
 

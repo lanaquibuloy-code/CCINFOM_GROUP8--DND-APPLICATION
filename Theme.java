@@ -1,18 +1,16 @@
+import java.awt.*;
+import java.awt.geom.*;
+import java.util.*;
+import java.util.List;
 import javax.swing.*;
 import javax.swing.border.*;
 import javax.swing.plaf.basic.*;
 import javax.swing.table.*;
 import javax.swing.text.*;
-import java.awt.*;
-import java.awt.geom.*;
-import java.util.*;
-import java.util.List;
 
-/** All the fantasy look-and-feel lives here: colours, fonts, painted panels and widget styling. */
 public final class Theme {
     private Theme() {}
 
-    // ---------- palette ----------
     public static final Color NIGHT_TOP    = new Color(0x0e0919);
     public static final Color NIGHT_BOTTOM = new Color(0x2d1c43);
     public static final Color INK          = new Color(0x1c1430);
@@ -31,7 +29,6 @@ public final class Theme {
     public static final Color ARCANE       = new Color(0x6b50b9);
     public static final Color AMBER        = new Color(0xc98a2c);
 
-    // ---------- fonts ----------
     private static final String SERIF = pickFont("Palatino Linotype", "Book Antiqua", "Palatino",
             "Cambria", "Georgia", "Times New Roman", Font.SERIF);
 
@@ -46,7 +43,6 @@ public final class Theme {
         return new Font(SERIF, style, 12).deriveFont(style, size);
     }
 
-    /** One-time setup: look and feel plus a few global defaults. */
     public static void install() {
         System.setProperty("awt.useSystemAAFontSettings", "on");
         System.setProperty("swing.aatext", "true");
@@ -58,7 +54,6 @@ public final class Theme {
         UIManager.put("ToolTip.border", new CompoundBorder(new LineBorder(GOLD_DARK, 1), new EmptyBorder(4, 8, 4, 8)));
     }
 
-    /** campaign_name -> Campaign Name */
     public static String pretty(String column) {
         StringBuilder sb = new StringBuilder();
         for (String part : column.split("_")) {
@@ -79,7 +74,6 @@ public final class Theme {
         return g2;
     }
 
-    /** Simple word wrap for painted text. */
     public static List<String> wrap(String text, FontMetrics fm, int width) {
         List<String> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();
@@ -96,9 +90,6 @@ public final class Theme {
         return lines;
     }
 
-    // ---------- painted containers ----------
-
-    /** Starry night sky. Every screen sits on one of these. */
     public static class NightPanel extends JPanel {
         private final float[][] stars = new float[150][4];
 
@@ -119,7 +110,6 @@ public final class Theme {
             g2.setPaint(new GradientPaint(0, 0, NIGHT_TOP, 0, h, NIGHT_BOTTOM));
             g2.fillRect(0, 0, w, h);
 
-            // arcane glow rising from the top
             g2.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, -h * 0.1f), Math.max(w, h) * 0.8f,
                     new float[]{0f, 1f}, new Color[]{alpha(ARCANE, 90), alpha(ARCANE, 0)}));
             g2.fillRect(0, 0, w, h);
@@ -129,7 +119,6 @@ public final class Theme {
                 g2.fill(new Ellipse2D.Float(s[0] * w, s[1] * h, s[2], s[2]));
             }
 
-            // vignette
             g2.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, h / 2f), Math.max(w, h) * 0.75f,
                     new float[]{0.55f, 1f}, new Color[]{new Color(0, 0, 0, 0), new Color(0, 0, 0, 150)}));
             g2.fillRect(0, 0, w, h);
@@ -137,7 +126,6 @@ public final class Theme {
         }
     }
 
-    /** A sheet of old parchment with a gold frame. */
     public static class Parchment extends JPanel {
         private final int arc;
 
@@ -165,7 +153,6 @@ public final class Theme {
         }
     }
 
-    /** A darker inset box used for side panels on parchment. */
     public static class Inset extends JPanel {
         public Inset() { setOpaque(false); }
 
@@ -180,7 +167,6 @@ public final class Theme {
         }
     }
 
-    // ---------- small helpers ----------
 
     public static JLabel label(String text, int style, float size, Color color) {
         JLabel l = new JLabel(text);
@@ -189,14 +175,12 @@ public final class Theme {
         return l;
     }
 
-    /** Caption that sits above an input. */
     public static JLabel caption(String text) {
         JLabel l = label(text, Font.BOLD, 13, BROWN_SOFT);
         l.setBorder(new EmptyBorder(0, 2, 2, 0));
         return l;
     }
 
-    /** Small arrow drawn with shapes, so we never depend on font glyphs. dir: 0 left, 1 right, 2 up, 3 down. */
     public static Icon arrow(int dir, Color color, int size) {
         return new Icon() {
             @Override public void paintIcon(Component c, Graphics g, int x, int y) {
@@ -219,7 +203,6 @@ public final class Theme {
         };
     }
 
-    // ---------- widget styling ----------
 
     public static void field(JTextComponent t) {
         t.setFont(serif(Font.PLAIN, 15));
@@ -232,13 +215,11 @@ public final class Theme {
         t.setBorder(new CompoundBorder(new LineBorder(GOLD_DARK, 1), new EmptyBorder(5, 8, 5, 8)));
     }
 
-    /** Greys an input out (used for a key that must not be edited). */
     public static void lock(JComponent c, boolean locked) {
         c.setEnabled(!locked);
         if (c instanceof JTextComponent) c.setBackground(locked ? PARCH_ALT : PARCH_FIELD);
     }
 
-    /** Only digits may be typed. */
     public static void digitsOnly(JTextField t) {
         ((AbstractDocument) t.getDocument()).setDocumentFilter(new DocumentFilter() {
             @Override public void insertString(FilterBypass fb, int off, String s, AttributeSet a) throws BadLocationException {

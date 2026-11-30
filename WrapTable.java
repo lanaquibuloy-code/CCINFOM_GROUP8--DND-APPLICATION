@@ -1,19 +1,10 @@
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.table.TableCellRenderer;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.TableCellRenderer;
 
-/**
- * Makes a JTable show ALL of its text, whatever the window size:
- *   - column widths follow the content (short columns stay narrow, long ones get more room)
- *   - text that still does not fit wraps onto more lines instead of ending in "..."
- *   - row heights grow to fit, and everything re-fits when the window is resized
- *
- * Usage:   WrapTable wt = WrapTable.install(table, scrollPane);
- *          ... after you fill the table with new data:  wt.relayout();
- */
 public class WrapTable {
     private static final int MAX_NATURAL = 520;   // a single column never asks for more than this
     private static final int MIN_FLOOR   = 90;    // narrowest a column is squeezed before a scrollbar appears
@@ -41,7 +32,6 @@ public class WrapTable {
         return wt;
     }
 
-    /** Call after the table's data has changed. */
     public void relayout() { relayout(true); }
 
     private void relayout(boolean force) {
@@ -51,7 +41,6 @@ public class WrapTable {
         if (!force && available == lastWidth) return;
         lastWidth = available;
 
-        // 1. how wide would each column like to be (one line, no wrapping)?
         FontMetrics fm = table.getFontMetrics(table.getFont());
         FontMetrics hm = table.getTableHeader().getFontMetrics(Theme.serif(Font.BOLD, 14));
         int[] natural = new int[n], min = new int[n];
@@ -66,14 +55,12 @@ public class WrapTable {
             min[c] = Math.min(natural[c], Math.max(MIN_FLOOR, header));
         }
 
-        // 2. share the available width out
         int[] w = allocate(natural, min, available);
         for (int c = 0; c < n; c++) {
             table.getColumnModel().getColumn(c).setPreferredWidth(w[c]);
             table.getColumnModel().getColumn(c).setWidth(w[c]);
         }
 
-        // 3. now that the widths are known, make every row tall enough for its wrapped text
         for (int r = 0; r < table.getRowCount(); r++) {
             int h = 32;
             for (int c = 0; c < n; c++) {
@@ -87,10 +74,6 @@ public class WrapTable {
         table.repaint();
     }
 
-    /**
-     * Columns that already fit keep their natural width; the rest split what is left.
-     * If everything fits, the spare room is handed out in proportion to each column's size.
-     */
     private static int[] allocate(int[] natural, int[] min, int total) {
         int n = natural.length;
         int[] w = new int[n];
@@ -108,10 +91,10 @@ public class WrapTable {
                 }
             }
         }
-        if (open > 0) {                                   // some columns must wrap: split the rest evenly
+        if (open > 0) {                                   
             int share = remaining / open;
             for (int i = 0; i < n; i++) if (!fixed[i]) w[i] = Math.max(min[i], share);
-        } else if (remaining > 0) {                       // everything fits: spread the spare room
+        } else if (remaining > 0) {                       
             int sum = 0;
             for (int x : natural) sum += x;
             for (int i = 0; i < n; i++) w[i] += (int) ((long) remaining * natural[i] / sum);
@@ -119,12 +102,10 @@ public class WrapTable {
 
         int used = 0;
         for (int x : w) used += x;
-        if (used < total) w[n - 1] += total - used;       // no gap on the right edge
+        if (used < total) w[n - 1] += total - used;     
         return w;
     }
 
-    // ------------------------------------------------------------------
-    /** Draws a cell as wrapped text. */
     private static class WrapRenderer extends JTextArea implements TableCellRenderer {
         WrapRenderer() {
             setLineWrap(true);

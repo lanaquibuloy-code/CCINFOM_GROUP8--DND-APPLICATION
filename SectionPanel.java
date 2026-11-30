@@ -1,9 +1,8 @@
-import javax.swing.*;
 import java.awt.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.swing.*;
 
-/** One realm: a header with a way back, tabs (Records / Roster / Report) and a parchment page. */
 public class SectionPanel extends Theme.NightPanel implements Refreshable {
     private final CardLayout cards = new CardLayout();
     private final JPanel body = new JPanel(cards);
@@ -16,7 +15,6 @@ public class SectionPanel extends Theme.NightPanel implements Refreshable {
         setLayout(new BorderLayout(0, 16));
         setBorder(BorderFactory.createEmptyBorder(20, 28, 26, 28));
 
-        // ----- header -----
         FantasyButton home = new FantasyButton("Return to the Hall", FantasyButton.Kind.NIGHT);
         home.setIcon(Theme.arrow(0, Theme.GOLD, 9));
         home.setIconTextGap(10);
@@ -52,7 +50,6 @@ public class SectionPanel extends Theme.NightPanel implements Refreshable {
         header.add(tabHolder, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
-        // ----- parchment page -----
         Theme.Parchment page = new Theme.Parchment();
         page.setLayout(new BorderLayout());
         page.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
@@ -80,7 +77,6 @@ public class SectionPanel extends Theme.NightPanel implements Refreshable {
         if (c instanceof Refreshable) ((Refreshable) c).refresh();
     }
 
-    /** Called each time the person walks into this realm. */
     @Override public void refresh() {
         if (current != null) select(current);
     }

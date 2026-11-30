@@ -7,7 +7,6 @@ public class Field {
     public final String[] options;
     public String label;
 
-    // only used by LOOKUP fields (a drop-down filled from another table)
     public String refTable, refValueCol, refLabelCol;
     public boolean numeric;
 

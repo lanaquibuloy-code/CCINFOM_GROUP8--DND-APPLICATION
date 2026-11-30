@@ -12,17 +12,14 @@ import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
 import javax.swing.text.JTextComponent;
 
-/**
- * Records management for one table: list + search/filter, view (click a row),
- * add, update and delete.
- */
+
 public class CrudPanel extends JPanel implements Refreshable {
     private static final int FORM_COLUMNS = 3;
 
     private final String table;
-    private final String pk;          // primary key column (must be the first column of the table)
-    private final boolean autoPk;     // true if the database generates the key (AUTO_INCREMENT)
-    private final String noun;        // "campaign", "character" ... used in messages
+    private final String pk;          
+    private final boolean autoPk;     
+    private final String noun;        
     private final Field[] fields;
     private final JComponent[] inputs;
 
@@ -74,7 +71,6 @@ public class CrudPanel extends JPanel implements Refreshable {
         refresh();
     }
 
-    // ---------------------------------------------------------------- layout
 
     private JComponent buildFilterBar() {
         Theme.field(search);
@@ -116,7 +112,7 @@ public class CrudPanel extends JPanel implements Refreshable {
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
 
-        // short inputs first, long text boxes last
+
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < fields.length; i++)
             if (fields[i].type != Field.Type.USER_ID && fields[i].type != Field.Type.LONGTEXT) order.add(i);
@@ -223,7 +219,6 @@ public class CrudPanel extends JPanel implements Refreshable {
         }
     }
 
-    // ---------------------------------------------------------------- reading
 
     private String userOwnerColumn() {
         for (Field f : fields) {
@@ -290,7 +285,6 @@ public class CrudPanel extends JPanel implements Refreshable {
         }
     }
 
-    /** Friendly column titles, and hide the technical user_id column. */
     private void tidyColumns() {
         for (int i = grid.getColumnCount() - 1; i >= 0; i--) {
             TableColumn tc = grid.getColumnModel().getColumn(i);
@@ -346,8 +340,6 @@ public class CrudPanel extends JPanel implements Refreshable {
             Theme.lock(inputs[i], false);
         }
     }
-
-    // ---------------------------------------------------------------- writing
 
     private void insert() {
         if (fields[0].type != Field.Type.USER_ID && text(0).isEmpty()) {
@@ -437,8 +429,6 @@ public class CrudPanel extends JPanel implements Refreshable {
         if (number) ps.setInt(idx, Integer.parseInt(v));
         else ps.setString(idx, v);
     }
-
-    // ---------------------------------------------------------------- input helpers
 
     private void setValue(int i, String s) {
         JComponent c = inputs[i];
