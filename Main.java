@@ -1,26 +1,42 @@
-import javax.swing.*;
 import java.awt.*;
 import java.sql.*;
+import javax.swing.*;
 
-/** Dungeon Master's Codex: opens straight into the hall of four realms (no login). */
 public class Main {
     private static final String HALL = "hall";
     private static final CardLayout cards = new CardLayout();
     private static final JPanel root = new JPanel(cards);
     private static final String[] KEYS = {"campaigns", "characters", "items", "rules"};
     private static final SectionPanel[] sections = new SectionPanel[4];
+    private static PlayerAuthService.UserSession currentSession;
     private static int dmId = -1;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             Theme.install();
+
+            PlayerAuthService authService = new PlayerAuthService();
+            LoginDialog loginDialog = new LoginDialog(null, authService);
+            PlayerAuthService.UserSession session = loginDialog.showAndGetSession();
+
+            if (session == null) {
+                System.exit(0);
+                return;
+            }
+
+            currentSession = session;
             buildWindow();
         });
     }
 
     // ---------- window ----------
     private static void buildWindow() {
-        JFrame frame = new JFrame("Dungeon Master's Codex");
+        String title = "Dungeon Master's Codex";
+        if (currentSession != null) {
+            title += " — " + currentSession.username() + " (" + currentSession.role() + ")";
+        }
+
+        JFrame frame = new JFrame(title);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setContentPane(buildContent());
         frame.setSize(1180, 780);
@@ -55,7 +71,8 @@ public class Main {
                 Field.choice("character_class", "Barbarian", "Bard", "Cleric", "Druid", "Fighter", "Monk",
                         "Paladin", "Ranger", "Rogue", "Sorcerer", "Warlock", "Wizard").label("Class"),
                 Field.num("character_level").label("Level"),
-                Field.lookup("item_id", "Item", "item_id", "item_name", true).label("Equipped Item")));
+                Field.lookup("item_id", "Item", "item_id", "item_name", true).label("Equipped Item"),
+                Field.userId("user_id")));
         characters.addTab("Report", new ReportPanel(new String[]{
                 "Characters by class and level", "Species and class mix"}, reports));
 
@@ -100,12 +117,13 @@ public class Main {
         cards.show(root, HALL);
     }
 
-    // ---------- the one (invisible) Dungeon Master ----------
-    /**
-     * Campaigns still need an owner in the database, but there is no login any more:
-     * we use the first user found, or quietly create one if the table is empty.
-     */
+    public static PlayerAuthService.UserSession getCurrentSession() {
+        return currentSession;
+    }
+
+    // ---------- owner user ----------
     public static synchronized int defaultUserId() throws SQLException {
+        if (currentSession != null && currentSession.id() > 0) return currentSession.id();
         if (dmId > 0) return dmId;
         try (Connection c = DBConnection.get(); Statement st = c.createStatement()) {
             ResultSet rs = st.executeQuery("SELECT MIN(user_id) FROM `User`");

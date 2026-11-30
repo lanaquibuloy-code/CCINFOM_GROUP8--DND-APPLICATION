@@ -1,3 +1,8 @@
+import java.awt.*;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
@@ -6,11 +11,6 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
 import javax.swing.text.JTextComponent;
-import java.awt.*;
-import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.regex.Pattern;
 
 /**
  * Records management for one table: list + search/filter, view (click a row),
@@ -225,21 +225,41 @@ public class CrudPanel extends JPanel implements Refreshable {
 
     // ---------------------------------------------------------------- reading
 
+    private String userOwnerColumn() {
+        for (Field f : fields) {
+            if (f.type == Field.Type.USER_ID) return f.column;
+        }
+        return null;
+    }
+
     @Override
     public void refresh() {
+        String userCol = userOwnerColumn();
+        PlayerAuthService.UserSession session = Main.getCurrentSession();
+        boolean scopeByUser = userCol != null && session != null && !session.isAdmin();
+
         try (Connection c = DBConnection.get()) {
-            try (Statement st = c.createStatement();
-                 ResultSet rs = st.executeQuery("SELECT * FROM `" + table + "`")) {
-                ResultSetMetaData md = rs.getMetaData();
-                int n = md.getColumnCount();
-                String[] cols = new String[n];
-                for (int i = 0; i < n; i++) cols[i] = md.getColumnLabel(i + 1);
-                model.setRowCount(0);
-                model.setColumnIdentifiers(cols);
-                while (rs.next()) {
-                    Object[] row = new Object[n];
-                    for (int i = 0; i < n; i++) row[i] = rs.getObject(i + 1);
-                    model.addRow(row);
+            String sql = "SELECT * FROM `" + table + "`";
+            if (scopeByUser) {
+                sql += " WHERE `" + userCol + "` = ?";
+            }
+
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                if (scopeByUser) {
+                    ps.setInt(1, session.id());
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    ResultSetMetaData md = rs.getMetaData();
+                    int n = md.getColumnCount();
+                    String[] cols = new String[n];
+                    for (int i = 0; i < n; i++) cols[i] = md.getColumnLabel(i + 1);
+                    model.setRowCount(0);
+                    model.setColumnIdentifiers(cols);
+                    while (rs.next()) {
+                        Object[] row = new Object[n];
+                        for (int i = 0; i < n; i++) row[i] = rs.getObject(i + 1);
+                        model.addRow(row);
+                    }
                 }
             }
             loadLookups(c);
@@ -361,8 +381,13 @@ public class CrudPanel extends JPanel implements Refreshable {
             fs.add(f);
             vs.add(text(i));
         }
-        execute("UPDATE `" + table + "` SET " + set + " WHERE `" + pk + "` = ?", fs, vs, selectedPk,
-                cap(noun) + " updated.");
+        String sql = "UPDATE `" + table + "` SET " + set + " WHERE `" + pk + "` = ?";
+        String userCol = userOwnerColumn();
+        PlayerAuthService.UserSession session = Main.getCurrentSession();
+        if (userCol != null && session != null && !session.isAdmin()) {
+            sql += " AND `" + userCol + "` = ?";
+        }
+        execute(sql, fs, vs, selectedPk, cap(noun) + " updated.");
     }
 
     private void delete() {
@@ -370,18 +395,34 @@ public class CrudPanel extends JPanel implements Refreshable {
         if (!Dialogs.confirm(this, "Delete this " + noun + "?",
                 "The selected " + noun + " will be removed for good. This cannot be undone.", "Delete"))
             return;
-        execute("DELETE FROM `" + table + "` WHERE `" + pk + "` = ?", new ArrayList<>(), new ArrayList<>(),
-                selectedPk, cap(noun) + " deleted.");
+        String sql = "DELETE FROM `" + table + "` WHERE `" + pk + "` = ?";
+        String userCol = userOwnerColumn();
+        PlayerAuthService.UserSession session = Main.getCurrentSession();
+        if (userCol != null && session != null && !session.isAdmin()) {
+            sql += " AND `" + userCol + "` = ?";
+        }
+        execute(sql, new ArrayList<>(), new ArrayList<>(), selectedPk, cap(noun) + " deleted.");
     }
 
     private void execute(String sql, List<Field> fs, List<String> vs, Object pkValue, String okMessage) {
         try (Connection c = DBConnection.get(); PreparedStatement ps = c.prepareStatement(sql)) {
             int k = 1;
             for (int i = 0; i < fs.size(); i++) bind(ps, k++, fs.get(i), vs.get(i));
-            if (pkValue != null) ps.setObject(k, pkValue);
-            ps.executeUpdate();
+            if (pkValue != null) ps.setObject(k++, pkValue);
+
+            String userCol = userOwnerColumn();
+            PlayerAuthService.UserSession session = Main.getCurrentSession();
+            if (pkValue != null && userCol != null && session != null && !session.isAdmin()) {
+                ps.setInt(k++, session.id());
+            }
+
+            int affected = ps.executeUpdate();
             refresh();
-            setStatus(okMessage, false);
+            if (pkValue != null && affected == 0) {
+                error("No matching " + noun + " record was modified (it may belong to another user).");
+            } else {
+                setStatus(okMessage, false);
+            }
         } catch (SQLException e) {
             error(friendly(e));
         } catch (NumberFormatException e) {

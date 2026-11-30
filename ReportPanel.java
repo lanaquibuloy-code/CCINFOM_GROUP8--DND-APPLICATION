@@ -1,20 +1,19 @@
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.time.*;
 import java.time.format.TextStyle;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableModel;
 
 /**
  * The Report tab that lives inside every realm.
- * The person first picks a report AND a time dimension (day / month / year); only then is it generated.
- * The actual queries are not in this file: they are plugged in through {@link Source}.
+ * This allows which report can be seen from a user or a player.
  */
 public class ReportPanel extends JPanel implements Refreshable {
 
-    // ---------- the time dimension ----------
     public enum Mode {
         DAY("Per Day"), MONTH("Per Month"), YEAR("Per Year");
         private final String label;
@@ -22,7 +21,6 @@ public class ReportPanel extends JPanel implements Refreshable {
         @Override public String toString() { return label; }
     }
 
-    /** What the person asked for. start() is inclusive, end() is exclusive: use them in a WHERE clause. */
     public static class Period {
         public final Mode mode;
         public final int year, month, day;
@@ -63,12 +61,10 @@ public class ReportPanel extends JPanel implements Refreshable {
         public Result(String[] columns, List<Object[]> rows) { this.columns = columns; this.rows = rows; }
     }
 
-    /** Implemented by ReportService. Return null if the report is not wired up yet. */
     public interface Source {
         Result run(String reportName, Period period) throws Exception;
     }
 
-    // ---------- screen ----------
     private final Source source;
     private final JComboBox<String> reports = new JComboBox<>();
     private final JLabel campaignLabel = Theme.caption("Campaign");
@@ -93,6 +89,7 @@ public class ReportPanel extends JPanel implements Refreshable {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
     private final JTable grid = new JTable(model);
+    private WrapTable wrapper;
 
     private static final String[] SPEC_REPORTS = {
         "User data",
@@ -107,7 +104,7 @@ public class ReportPanel extends JPanel implements Refreshable {
         setLayout(new BorderLayout(18, 0));
         setBorder(new EmptyBorder(6, 6, 4, 6));
 
-        for (String r : SPEC_REPORTS) reports.addItem(r);
+        reloadReports();
         reloadCampaigns();
 
         LocalDate today = LocalDate.now();
@@ -128,6 +125,42 @@ public class ReportPanel extends JPanel implements Refreshable {
 
         add(buildSidebar(), BorderLayout.WEST);
         add(buildResults(), BorderLayout.CENTER);
+    }
+
+    private boolean isAdmin() {
+        PlayerAuthService.UserSession session = Main.getCurrentSession();
+        return session == null || session.isAdmin();
+    }
+
+    private List<String> allowedReports() {
+        List<String> list = new ArrayList<>();
+        boolean admin = isAdmin();
+        for (String r : SPEC_REPORTS) {
+            if ("User data".equalsIgnoreCase(r) && !admin) continue;
+            list.add(r);
+        }
+        return list;
+    }
+
+    private void reloadReports() {
+        String previous = (String) reports.getSelectedItem();
+        reports.removeAllItems();
+        for (String r : allowedReports()) {
+            reports.addItem(r);
+        }
+        if (previous != null) {
+            for (int i = 0; i < reports.getItemCount(); i++) {
+                if (previous.equals(reports.getItemAt(i))) {
+                    reports.setSelectedIndex(i);
+                    syncEnabled();
+                    return;
+                }
+            }
+        }
+        if (reports.getItemCount() > 0) {
+            reports.setSelectedIndex(0);
+        }
+        syncEnabled();
     }
 
     private JComponent buildSidebar() {
@@ -191,14 +224,14 @@ public class ReportPanel extends JPanel implements Refreshable {
 
         results.setOpaque(false);
         results.add(empty, "message");
-        results.add(Theme.scroll(grid), "table");
+        JScrollPane gridScroll = Theme.scroll(grid);
+        wrapper = WrapTable.install(grid, gridScroll);
+        results.add(gridScroll, "table");
         right.add(results, BorderLayout.CENTER);
 
         showMessage("Pick a report and a time period, then press \"Generate Report\".");
         return right;
     }
-
-    // ---------- behaviour ----------
 
     private boolean isItemReport(String reportName) {
         return reportName != null && reportName.equalsIgnoreCase("Item Data");
@@ -226,8 +259,11 @@ public class ReportPanel extends JPanel implements Refreshable {
 
     private void syncEnabled() {
         String selectedReport = (String) reports.getSelectedItem();
-        boolean showCampaign = isItemReport(selectedReport);
-        boolean needsDate = !showCampaign;
+        boolean hasReport = selectedReport != null;
+        generate.setEnabled(hasReport);
+
+        boolean showCampaign = hasReport && isItemReport(selectedReport);
+        boolean needsDate = hasReport && !showCampaign;
 
         campaignLabel.setVisible(showCampaign);
         campaignFilter.setVisible(showCampaign);
@@ -272,6 +308,15 @@ public class ReportPanel extends JPanel implements Refreshable {
 
     private void generate() {
         final String name = (String) reports.getSelectedItem();
+        if (name == null) {
+            showMessage("No reports available for your account.");
+            return;
+        }
+        if ("User data".equalsIgnoreCase(name) && !isAdmin()) {
+            showMessage("Only administrators can view User data reports.");
+            return;
+        }
+
         final String selectedCampaign = (String) campaignFilter.getSelectedItem();
         final Period p = period();
         heading.setText(name);
@@ -310,6 +355,7 @@ public class ReportPanel extends JPanel implements Refreshable {
                         model.setColumnIdentifiers(r.columns);
                         for (Object[] row : r.rows) model.addRow(row);
                         resultCards.show(results, "table");
+                        SwingUtilities.invokeLater(wrapper::relayout);
                     }
                 } catch (Exception e) {
                     Throwable t = e.getCause() != null ? e.getCause() : e;
@@ -322,6 +368,7 @@ public class ReportPanel extends JPanel implements Refreshable {
     }
 
     @Override public void refresh() {
+        reloadReports();
         reloadCampaigns();
     }
 }
