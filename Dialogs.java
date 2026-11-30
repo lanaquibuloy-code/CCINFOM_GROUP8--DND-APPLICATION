@@ -19,7 +19,8 @@ public final class Dialogs {
 
     private static boolean show(Component parent, String title, String msg, String okText, String cancelText,
                                 FantasyButton.Kind okKind, Color accent) {
-        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        Window owner = null;
+        if (parent != null) owner = SwingUtilities.getWindowAncestor(parent);
         JDialog d = new JDialog(owner, Dialog.ModalityType.APPLICATION_MODAL);
         d.setUndecorated(true);
         boolean[] result = {false};
