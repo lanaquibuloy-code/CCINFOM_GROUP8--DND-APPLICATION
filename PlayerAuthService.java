@@ -56,16 +56,20 @@ public class PlayerAuthService {
 
     public boolean register(String username, String password, String email, Role role) throws SQLException {
         String normalized = normalize(username);
-        String cleanEmail = email == null ? "" : email.trim();
+        String cleanEmail = "";
+        if (email != null) cleanEmail = email.trim();
         if (!normalized.matches("^[a-z0-9_]{3,20}$")
                 || password == null || password.length() < 4
                 || cleanEmail.isEmpty() || !cleanEmail.contains("@")) {
             return false;
         }
 
-        Role assignedRole = (role == null) ? Role.PLAYER : role;
+        Role assignedRole = role;
+        if (role == null) assignedRole = Role.PLAYER;
         boolean isAdmin = assignedRole == Role.ADMIN;
-        String storedPass = isAdmin ? sha256Hex(password) : pbkdf2(password);
+        String storedPass;
+        if (isAdmin) storedPass = sha256Hex(password);
+        else storedPass = pbkdf2(password);
 
         String sql = "INSERT INTO `User` (user_name, user_password, user_email, user_admin) VALUES (?, ?, ?, ?)";
         try (Connection conn = openConnection();
@@ -104,7 +108,8 @@ public class PlayerAuthService {
                 boolean isAdmin = rs.getBoolean("user_admin");
 
                 if (verifyPassword(password, stored)) {
-                    Role role = isAdmin ? Role.ADMIN : Role.PLAYER;
+                    Role role = Role.PLAYER;
+                    if (isAdmin) role = Role.ADMIN;
                     return new UserSession(id, dbUser, role);
                 }
                 return null;
