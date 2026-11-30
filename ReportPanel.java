@@ -282,9 +282,7 @@ public class ReportPanel extends JPanel implements Refreshable {
 
     private void updateDays(int keep) {
         if (year.getSelectedItem() == null || month.getSelectedIndex() < 0) return;
-        int selected = 1;
-        if (keep > 0) selected = keep;
-        else if (day.getSelectedItem() != null) selected = (Integer) day.getSelectedItem();
+        int selected = keep > 0 ? keep : (day.getSelectedItem() == null ? 1 : (Integer) day.getSelectedItem());
         int len = YearMonth.of((Integer) year.getSelectedItem(), month.getSelectedIndex() + 1).lengthOfMonth();
         day.removeAllItems();
         for (int d = 1; d <= len; d++) day.addItem(d);
@@ -293,11 +291,9 @@ public class ReportPanel extends JPanel implements Refreshable {
 
     private Period period() {
         Object selectedYear = year.getSelectedItem();
-        int y = LocalDate.now().getYear();
-        if (selectedYear instanceof Integer) y = (Integer) selectedYear;
+        int y = (selectedYear instanceof Integer) ? (Integer) selectedYear : LocalDate.now().getYear();
         int m = Math.max(1, month.getSelectedIndex() + 1);
-        int d = 1;
-        if (day.getSelectedItem() instanceof Integer) d = (Integer) day.getSelectedItem();
+        int d = (day.getSelectedItem() instanceof Integer) ? (Integer) day.getSelectedItem() : 1;
         return new Period((Mode) mode.getSelectedItem(), y, m, d);
     }
 
@@ -347,11 +343,9 @@ public class ReportPanel extends JPanel implements Refreshable {
                     if (r == null) {
                         showMessage("This report's queries are not connected yet.");
                     } else if (r.rows.isEmpty()) {
-                        if (isItemReport(name)) {
-                            showMessage("No items were found for <b>" + selectedCampaign + "</b>.");
-                        } else {
-                            showMessage("No records were found for <b>" + p.describe() + "</b>.");
-                        }
+                        showMessage(isItemReport(name)
+                            ? "No items were found for <b>" + selectedCampaign + "</b>."
+                            : "No records were found for <b>" + p.describe() + "</b>.");
                     } else {
                         model.setRowCount(0);
                         model.setColumnIdentifiers(r.columns);
@@ -360,8 +354,7 @@ public class ReportPanel extends JPanel implements Refreshable {
                         SwingUtilities.invokeLater(wrapper::relayout);
                     }
                 } catch (Exception e) {
-                    Throwable t = e;
-                    if (e.getCause() != null) t = e.getCause();
+                    Throwable t = e.getCause() != null ? e.getCause() : e;
                     showMessage("The report could not be generated.<br>" + t.getMessage());
                 } finally {
                     generate.setEnabled(true);
