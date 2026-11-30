@@ -71,11 +71,18 @@ public class ReportPanel extends JPanel implements Refreshable {
     // ---------- screen ----------
     private final Source source;
     private final JComboBox<String> reports = new JComboBox<>();
+    private final JLabel campaignLabel = Theme.caption("Campaign");
+    private final JComboBox<String> campaignFilter = new JComboBox<>();
     private final JComboBox<Mode> mode = new JComboBox<>(Mode.values());
     private final JComboBox<Integer> year = new JComboBox<>();
     private final JComboBox<String> month = new JComboBox<>();
     private final JComboBox<Integer> day = new JComboBox<>();
     private final FantasyButton generate = new FantasyButton("Generate Report", FantasyButton.Kind.GOLD);
+
+    private final JLabel timeDimLabel = Theme.caption("Time dimension");
+    private final JLabel yearLabel = Theme.caption("Year");
+    private final JLabel dayLabel = Theme.caption("Day");
+    private final JLabel monthLabel = Theme.caption("Month");
 
     private final JLabel heading = Theme.label("Report Scroll", Font.BOLD, 22, Theme.BROWN);
     private final JLabel sub = Theme.label("Choose a report and a time period.", Font.ITALIC, 15, Theme.BROWN_SOFT);
@@ -87,13 +94,22 @@ public class ReportPanel extends JPanel implements Refreshable {
     };
     private final JTable grid = new JTable(model);
 
+    private static final String[] SPEC_REPORTS = {
+        "User data",
+        "Campaign Data",
+        "Character Data",
+        "Item Data"
+    };
+
     public ReportPanel(String[] reportNames, Source source) {
         this.source = source;
         setOpaque(false);
         setLayout(new BorderLayout(18, 0));
         setBorder(new EmptyBorder(6, 6, 4, 6));
 
-        for (String r : reportNames) reports.addItem(r);
+        for (String r : SPEC_REPORTS) reports.addItem(r);
+        reloadCampaigns();
+
         LocalDate today = LocalDate.now();
         for (int y = today.getYear() + 1; y >= today.getYear() - 15; y--) year.addItem(y);
         for (int m = 1; m <= 12; m++) month.addItem(Month.of(m).getDisplayName(TextStyle.FULL, Locale.ENGLISH));
@@ -101,8 +117,9 @@ public class ReportPanel extends JPanel implements Refreshable {
         month.setSelectedIndex(today.getMonthValue() - 1);
         mode.setSelectedItem(Mode.MONTH);
         updateDays(today.getDayOfMonth());
-        for (JComboBox<?> cb : new JComboBox<?>[]{reports, mode, year, month, day}) Theme.combo(cb);
+        for (JComboBox<?> cb : new JComboBox<?>[]{reports, campaignFilter, mode, year, month, day}) Theme.combo(cb);
 
+        reports.addActionListener(e -> syncEnabled());
         mode.addActionListener(e -> syncEnabled());
         year.addActionListener(e -> updateDays(-1));
         month.addActionListener(e -> updateDays(-1));
@@ -128,18 +145,22 @@ public class ReportPanel extends JPanel implements Refreshable {
 
         gc.gridy = y++; gc.insets = new Insets(0, 0, 0, 0);  box.add(Theme.caption("Report"), gc);
         gc.gridy = y++; gc.insets = new Insets(0, 0, 14, 0); box.add(reports, gc);
-        gc.gridy = y++; gc.insets = new Insets(0, 0, 0, 0);  box.add(Theme.caption("Time dimension"), gc);
+
+        gc.gridy = y++; gc.insets = new Insets(0, 0, 0, 0);  box.add(campaignLabel, gc);
+        gc.gridy = y++; gc.insets = new Insets(0, 0, 14, 0); box.add(campaignFilter, gc);
+
+        gc.gridy = y++; gc.insets = new Insets(0, 0, 0, 0);  box.add(timeDimLabel, gc);
         gc.gridy = y++; gc.insets = new Insets(0, 0, 14, 0); box.add(mode, gc);
 
         gc.gridwidth = 1;
-        gc.gridy = y; gc.gridx = 0; gc.insets = new Insets(0, 0, 0, 8);  box.add(Theme.caption("Year"), gc);
-        gc.gridx = 1; gc.insets = new Insets(0, 0, 0, 0);               box.add(Theme.caption("Day"), gc);
+        gc.gridy = y; gc.gridx = 0; gc.insets = new Insets(0, 0, 0, 8);  box.add(yearLabel, gc);
+        gc.gridx = 1; gc.insets = new Insets(0, 0, 0, 0);               box.add(dayLabel, gc);
         y++;
         gc.gridy = y; gc.gridx = 0; gc.insets = new Insets(0, 0, 14, 8); box.add(year, gc);
         gc.gridx = 1; gc.insets = new Insets(0, 0, 14, 0);              box.add(day, gc);
         y++;
         gc.gridwidth = 2; gc.gridx = 0;
-        gc.gridy = y++; gc.insets = new Insets(0, 0, 0, 0);  box.add(Theme.caption("Month"), gc);
+        gc.gridy = y++; gc.insets = new Insets(0, 0, 0, 0);  box.add(monthLabel, gc);
         gc.gridy = y++; gc.insets = new Insets(0, 0, 20, 0); box.add(month, gc);
 
         generate.setPreferredSize(new Dimension(100, 42));
@@ -179,10 +200,52 @@ public class ReportPanel extends JPanel implements Refreshable {
 
     // ---------- behaviour ----------
 
+    private boolean isItemReport(String reportName) {
+        return reportName != null && reportName.equalsIgnoreCase("Item Data");
+    }
+
+    private void reloadCampaigns() {
+        String previous = (String) campaignFilter.getSelectedItem();
+        campaignFilter.removeAllItems();
+        campaignFilter.addItem("All Campaigns");
+        if (source instanceof ReportService) {
+            for (String camp : ((ReportService) source).getCampaignNames()) {
+                campaignFilter.addItem(camp);
+            }
+        }
+        if (previous != null) {
+            for (int i = 0; i < campaignFilter.getItemCount(); i++) {
+                if (previous.equals(campaignFilter.getItemAt(i))) {
+                    campaignFilter.setSelectedIndex(i);
+                    return;
+                }
+            }
+        }
+        campaignFilter.setSelectedIndex(0);
+    }
+
     private void syncEnabled() {
-        Mode m = (Mode) mode.getSelectedItem();
-        month.setEnabled(m != Mode.YEAR);
-        day.setEnabled(m == Mode.DAY);
+        String selectedReport = (String) reports.getSelectedItem();
+        boolean showCampaign = isItemReport(selectedReport);
+        boolean needsDate = !showCampaign;
+
+        campaignLabel.setVisible(showCampaign);
+        campaignFilter.setVisible(showCampaign);
+
+        timeDimLabel.setVisible(needsDate);
+        mode.setVisible(needsDate);
+        yearLabel.setVisible(needsDate);
+        year.setVisible(needsDate);
+        dayLabel.setVisible(needsDate);
+        day.setVisible(needsDate);
+        monthLabel.setVisible(needsDate);
+        month.setVisible(needsDate);
+
+        if (needsDate) {
+            Mode m = (Mode) mode.getSelectedItem();
+            month.setEnabled(m != Mode.YEAR);
+            day.setEnabled(m == Mode.DAY);
+        }
     }
 
     private void updateDays(int keep) {
@@ -195,8 +258,11 @@ public class ReportPanel extends JPanel implements Refreshable {
     }
 
     private Period period() {
-        return new Period((Mode) mode.getSelectedItem(), (Integer) year.getSelectedItem(),
-                month.getSelectedIndex() + 1, day.getSelectedItem() == null ? 1 : (Integer) day.getSelectedItem());
+        Object selectedYear = year.getSelectedItem();
+        int y = (selectedYear instanceof Integer) ? (Integer) selectedYear : LocalDate.now().getYear();
+        int m = Math.max(1, month.getSelectedIndex() + 1);
+        int d = (day.getSelectedItem() instanceof Integer) ? (Integer) day.getSelectedItem() : 1;
+        return new Period((Mode) mode.getSelectedItem(), y, m, d);
     }
 
     private void showMessage(String text) {
@@ -206,26 +272,39 @@ public class ReportPanel extends JPanel implements Refreshable {
 
     private void generate() {
         final String name = (String) reports.getSelectedItem();
+        final String selectedCampaign = (String) campaignFilter.getSelectedItem();
         final Period p = period();
         heading.setText(name);
-        sub.setText(p.mode + "  -  " + p.describe());
+
+        if (isItemReport(name)) {
+            sub.setText("Campaign: " + selectedCampaign);
+        } else {
+            sub.setText(p.mode + "  -  " + p.describe());
+        }
 
         if (source == null) {
             showMessage("The report engine is not connected yet.<br>Once the queries are plugged into ReportService, "
-                    + "your results for <b>" + p.describe() + "</b> will appear here.");
+                    + "your results will appear here.");
             return;
         }
         generate.setEnabled(false);
         showMessage("Gathering the records...");
         new SwingWorker<Result, Void>() {
-            @Override protected Result doInBackground() throws Exception { return source.run(name, p); }
+            @Override protected Result doInBackground() throws Exception {
+                if (source instanceof ReportService) {
+                    return ((ReportService) source).run(name, p, selectedCampaign);
+                }
+                return source.run(name, p);
+            }
             @Override protected void done() {
                 try {
                     Result r = get();
                     if (r == null) {
-                        showMessage("This report's queries are not connected yet.<br>Chosen period: <b>" + p.describe() + "</b>");
+                        showMessage("This report's queries are not connected yet.");
                     } else if (r.rows.isEmpty()) {
-                        showMessage("No records were found for <b>" + p.describe() + "</b>.");
+                        showMessage(isItemReport(name)
+                            ? "No items were found for <b>" + selectedCampaign + "</b>."
+                            : "No records were found for <b>" + p.describe() + "</b>.");
                     } else {
                         model.setRowCount(0);
                         model.setColumnIdentifiers(r.columns);
@@ -242,5 +321,7 @@ public class ReportPanel extends JPanel implements Refreshable {
         }.execute();
     }
 
-    @Override public void refresh() { }
+    @Override public void refresh() {
+        reloadCampaigns();
+    }
 }

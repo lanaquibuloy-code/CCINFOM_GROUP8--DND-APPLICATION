@@ -1,10 +1,11 @@
 /* SAMPLE DATA */
 USE dnd_app;
+
 /* USER DATA */
 INSERT INTO User (user_name, user_password, user_email, user_admin)
 VALUES 
-('DND_Admin', SHA2('admin_dnd', 256),'admin@yahoo.com', TRUE),
-('Angie_Fighter', SHA2('Fight123',256), 'angie@gmail.com', TRUE),
+('DND_Admin', SHA2('admin_dnd', 256), 'admin@yahoo.com', TRUE),
+('Angie_Fighter', SHA2('Fight123', 256), 'angie@gmail.com', TRUE),
 ('Lana_Cleric', SHA2('Heal123', 256), 'lana@gmail.com', TRUE),
 ('Nathan_Warlock', SHA2('EB123', 256), 'nathan@gmail.com', TRUE),
 ('Jeep_Monk', SHA2('Ball123', 256), 'jeep@gmail.com', TRUE),
@@ -14,45 +15,45 @@ VALUES
 ('Iris_Paladin', SHA2('Strength123', 256), 'iris@gmail.com', FALSE),
 ('FizzTheGoblin', SHA2('Stealth123', 256), 'fizz@gmail.com', FALSE);
 
-/*CHARACTER*/
-INSERT INTO `Character` (character_name, character_species, character_class, character_level, item_id)
+/* CHARACTER */
+INSERT INTO `Character` (character_name, character_species, character_class, character_level, item_id, user_id, created_date)
 VALUES
-('Olaf Fross','Dragonborn','Paladin', 10, NULL),
-('Draven Azvich', 'Tiefling','Ranger', 5, NULL),
-('Axl Zephyr','Dragonborn', 'Bard', 3, NULL ),
-('Taph Locke','Gnome','Rogue',2, NULL),
-('Dunethar Shadogast','Elf','Wizard',4, NULL),
-('Sora Valestrom','Aasimar','Paladin',1, NULL),
-('Bane Xandtyr','Elf','Warlock',1, NULL),
-('Aloutte Vernalis','Halfling','Sorcerer',4, NULL),
-('Damian Afer','Elf','Monk',4, NULL),
-('George Pig','Dwarf','Rogue',3, NULL),
-('Zaravin Alenviir','Elf','Fighter',4, NULL),
-('Azure','Aasimar','Paladin',3, NULL),
-('Raven','Human','Cleric',4, NULL),
-('Finn Ix','Aasimar','Sorcerer',5, NULL),
-('Celester Everburn','Dragonborn','Barbarian',5, NULL),
-('Midas Goldore','Dragonborn','Paladin',18, NULL),
-('Oli','Goliath','Druid',20, NULL),
-('Aragon','Tiefling','Warlock',20, NULL),
-('Reuben the Valiant','Orc','Barbarian',17, NULL),
-('Lea Ardis','Human','Cleric',19, NULL);
+('Olaf Fross', 'Dragonborn', 'Paladin', 10, NULL, 2, '2026-11-30'),
+('Draven Azvich', 'Tiefling', 'Ranger', 5, NULL, 8, '2026-11-28'),
+('Axl Zephyr', 'Dragonborn', 'Bard', 3, NULL, 1, '2026-11-15'),
+('Taph Locke', 'Gnome', 'Rogue', 2, NULL, 10, '2026-11-10'),
+('Dunethar Shadogast', 'Elf', 'Wizard', 4, NULL, 7, '2026-10-22'),
+('Sora Valestrom', 'Aasimar', 'Paladin', 1, NULL, 9, '2026-10-14'),
+('Bane Xandtyr', 'Elf', 'Warlock', 1, NULL, 4, '2026-09-05'),
+('Aloutte Vernalis', 'Halfling', 'Sorcerer', 4, NULL, 6, '2026-09-19'),
+('Damian Afer', 'Elf', 'Monk', 4, NULL, 5, '2026-08-12'),
+('George Pig', 'Dwarf', 'Rogue', 3, NULL, 3, '2026-08-25'),
+('Zaravin Alenviir', 'Elf', 'Fighter', 4, NULL, 2, '2026-07-07'),
+('Azure', 'Aasimar', 'Paladin', 3, NULL, 9, '2026-06-18'),
+('Raven', 'Human', 'Cleric', 4, NULL, 3, '2026-05-03'),
+('Finn Ix', 'Aasimar', 'Sorcerer', 5, NULL, 6, '2026-04-11'),
+('Celester Everburn', 'Dragonborn', 'Barbarian', 5, NULL, 2, '2026-03-29'),
+('Midas Goldore', 'Dragonborn', 'Paladin', 18, NULL, 1, '2025-12-15'),
+('Oli', 'Goliath', 'Druid', 20, NULL, 5, '2025-11-20'),
+('Aragon', 'Tiefling', 'Warlock', 20, NULL, 4, '2025-08-09'),
+('Reuben the Valiant', 'Orc', 'Barbarian', 17, NULL, 7, '2025-04-21'),
+('Lea Ardis', 'Human', 'Cleric', 19, NULL, 3, '2024-10-02');
 
-/*CAMPAIGN*/
-INSERT INTO Campaign (campaign_name, campaign_description, campaign_theme, campaign_setting, user_id)
+/* CAMPAIGN */
+INSERT INTO Campaign (campaign_name, campaign_description, campaign_theme, campaign_setting, user_id, created_at)
 VALUES
-('Wild Sheep Chase', 'Oneshot: help a polymorphed sheep transform back into a human', 'Fantasy', NULL, 1),
-('Potent Brew', 'Oneshot: Explore the mystery of the Wizards Co. Brewery', 'Fantasy', 'Wizards Co. Brewery', 1),
-('Curse of Strahd','Defeat the vampire lord Strahd von Zarovich and escape his domain','Horror','Ravenloft', 1),
-('Elmo`s World', 'LALALALA LALALALA ELMO`S WORLD', 'Extreme Horror', 'Sesame Street', 3),
-('Legend of Chronos','Investigate the Chronal Conclaves plan and uncover the mysteries of Ethyria', 'Fantasy', 'Ethyria', 4),
-('Dark Descriptions', 'Hired by a countess to gather the missing pieces of a magical artifact', 'Horror', 'Velcrest City', 4),
-('Heir to the Dead Gods', 'Survive the Ilithid invasion and defeat the evil heirs of the dead gods.', 'Adventure', 'Ethyria', 4),
-('Surviving Tondo', 'Survive the dangers of Tondo Manila', 'Dungeon Crawl','Tondo Manila', 5 ),
-('Heroes of Thaeria', 'Heroes are summoned to defeat forces of evil', 'Isekai', 'Thaeria', 6),
-('Great Goblin Bakeoff', 'Help the two goblins that run a bakery pass health inspection', 'Baking', 'Ethyria', 10);
+('Wild Sheep Chase', 'Oneshot: help a polymorphed sheep transform back into a human', 'Fantasy', NULL, 1, '2026-11-30'),
+('Potent Brew', 'Oneshot: Explore the mystery of the Wizards Co. Brewery', 'Fantasy', 'Wizards Co. Brewery', 1, '2026-11-20'),
+('Curse of Strahd', 'Defeat the vampire lord Strahd von Zarovich and escape his domain', 'Horror', 'Ravenloft', 1, '2026-10-05'),
+('Elmo`s World', 'LALALALA LALALALA ELMO`S WORLD', 'Extreme Horror', 'Sesame Street', 3, '2026-11-12'),
+('Legend of Chronos', 'Investigate the Chronal Conclaves plan and uncover the mysteries of Ethyria', 'Fantasy', 'Ethyria', 4, '2026-09-15'),
+('Dark Descriptions', 'Hired by a countess to gather the missing pieces of a magical artifact', 'Horror', 'Velcrest City', 4, '2026-08-01'),
+('Heir to the Dead Gods', 'Survive the Ilithid invasion and defeat the evil heirs of the dead gods.', 'Adventure', 'Ethyria', 4, '2026-07-14'),
+('Surviving Tondo', 'Survive the dangers of Tondo Manila', 'Dungeon Crawl', 'Tondo Manila', 5, '2026-11-25'),
+('Heroes of Thaeria', 'Heroes are summoned to defeat forces of evil', 'Isekai', 'Thaeria', 6, '2025-06-10'),
+('Great Goblin Bakeoff', 'Help the two goblins that run a bakery pass health inspection', 'Baking', 'Ethyria', 10, '2026-11-02');
 
-/*RULES*/
+/* RULES */
 INSERT INTO Reference (rule_name, rule_category, rule_description)
 VALUES
 -- GEAR
@@ -126,7 +127,7 @@ VALUES
 ('Bless', 'Spells', '1st Level | V, S, M - Blesses up to three creatures, allowing them to add 1d4 to attack rolls and saving throws for up to 1 minute.'),
 ('Burning Hands', 'Spells', '1st Level | V, S - Creates a cone of fire that deals 3d6 fire damage to creatures that fail a Dexterity saving throw.');
 
-/*ITEMS*/
+/* ITEMS */
 INSERT INTO Item (item_name, item_type, item_tier, rule_name)
 VALUES
 ('Dagger', 'Weapon', 'Common', 'Dagger'),
@@ -170,4 +171,16 @@ VALUES
 ('Sunsword', 'Weapon', 'Legendary', 'Sunsword'),
 ('Euryale''s Aegis', 'Armor', 'Legendary', 'Euryale''s Aegis');
 
-
+/* CHARACTER_CAMPAIGN */
+INSERT INTO Character_Campaign (character_id, campaign_id)
+VALUES
+(1, 1),
+(2, 2),
+(3, 1),
+(4, 10),
+(5, 5),
+(6, 3),
+(7, 5),
+(8, 7),
+(9, 8),
+(10, 4);

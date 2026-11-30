@@ -32,6 +32,7 @@ CREATE TABLE Campaign (
         campaign_theme VARCHAR(50),
         campaign_setting VARCHAR(50),
         user_id INT NOT NULL,
+        created_at DATE NOT NULL DEFAULT (CURRENT_DATE),
         FOREIGN KEY(user_id) REFERENCES User(user_id)
         );
         
@@ -44,7 +45,10 @@ CREATE TABLE `Character` (
                            'Paladin','Ranger','Rogue','Sorcerer','Warlock','Wizard'),
     character_level   INT,
     item_id           INT,
-    FOREIGN KEY (item_id) REFERENCES Item(item_id)
+    user_id INT,
+    created_date DATE NOT NULL DEFAULT(CURRENT_DATE),
+    FOREIGN KEY (item_id) REFERENCES Item(item_id),
+    FOREIGN KEY (user_id) REFERENCES `User` (user_id)
 );     
 
 CREATE TABLE Character_Campaign (
