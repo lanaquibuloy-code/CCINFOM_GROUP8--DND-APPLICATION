@@ -133,12 +133,15 @@ public class CrudPanel extends JPanel implements Refreshable {
             inputs[i] = input;
 
             gc.gridx = col;
-            gc.gridwidth = wide ? FORM_COLUMNS : 1;
-            gc.insets = new Insets(0, col == 0 ? 0 : 14, 0, 0);
+            gc.gridwidth = 1;
+            if (wide) gc.gridwidth = FORM_COLUMNS;
+            int leftGap = 0;
+            if (col != 0) leftGap = 14;
+            gc.insets = new Insets(0, leftGap, 0, 0);
             gc.gridy = row * 2;
             form.add(Theme.caption(f.label), gc);
             gc.gridy = row * 2 + 1;
-            gc.insets = new Insets(0, col == 0 ? 0 : 14, 10, 0);
+            gc.insets = new Insets(0, leftGap, 10, 0);
             form.add(input, gc);
 
             if (wide) { row++; col = 0; }
@@ -279,7 +282,9 @@ public class CrudPanel extends JPanel implements Refreshable {
                          + "` FROM `" + f.refTable + "` ORDER BY `" + f.refLabelCol + "`")) {
                 while (rs.next()) {
                     String v = rs.getString(1), l = rs.getString(2);
-                    cb.addItem(new Choice(v, v.equals(l) ? l : l + "  (#" + v + ")"));
+                    String shown = l + "  (#" + v + ")";
+                    if (v.equals(l)) shown = l;
+                    cb.addItem(new Choice(v, shown));
                 }
             }
         }
@@ -325,7 +330,9 @@ public class CrudPanel extends JPanel implements Refreshable {
             int col = model.findColumn(fields[i].column);
             if (col < 0) continue;
             Object v = model.getValueAt(modelRow, col);
-            setValue(i, v == null ? "" : v.toString());
+            String shownValue = "";
+            if (v != null) shownValue = v.toString();
+            setValue(i, shownValue);
             if (fields[i].column.equals(pk)) Theme.lock(inputs[i], true);   // the key itself never changes
         }
         setStatus("Viewing " + noun + " " + selectedPk + " - edit it, then press Update.", false);
@@ -439,7 +446,8 @@ public class CrudPanel extends JPanel implements Refreshable {
             cb.setSelectedIndex(0);
             for (int k = 0; k < cb.getItemCount(); k++) {
                 Object it = cb.getItemAt(k);
-                String v = it instanceof Choice ? ((Choice) it).value : String.valueOf(it);
+                String v = String.valueOf(it);
+                if (it instanceof Choice) v = ((Choice) it).value;
                 if (v.equals(s)) { cb.setSelectedIndex(k); break; }
             }
         }
@@ -451,14 +459,18 @@ public class CrudPanel extends JPanel implements Refreshable {
         if (c instanceof WrapScroll) return ((WrapScroll) c).area.getText().trim();
         if (c instanceof JComboBox) {
             Object o = ((JComboBox<?>) c).getSelectedItem();
-            return o == null ? "" : o instanceof Choice ? ((Choice) o).value : o.toString();
+            if (o == null) return "";
+            if (o instanceof Choice) return ((Choice) o).value;
+            return o.toString();
         }
         return ((JTextComponent) c).getText().trim();
     }
 
     private void setStatus(String msg, boolean problem) {
-        status.setForeground(problem ? Theme.CRIMSON : Theme.EMERALD);
-        status.setText(msg == null ? " " : msg);
+        if (problem) status.setForeground(Theme.CRIMSON);
+        else status.setForeground(Theme.EMERALD);
+        if (msg == null) status.setText(" ");
+        else status.setText(msg);
     }
 
     private static String cap(String s) { return Character.toUpperCase(s.charAt(0)) + s.substring(1); }
