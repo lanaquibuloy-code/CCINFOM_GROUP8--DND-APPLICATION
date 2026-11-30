@@ -1,8 +1,10 @@
+import java.awt.*;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.sql.*;
 
 /** Party roster: which characters belong to which campaign (the Character_Campaign table). */
 public class RosterPanel extends JPanel implements Refreshable {
@@ -54,64 +56,198 @@ public class RosterPanel extends JPanel implements Refreshable {
         refresh();
     }
 
+    private boolean isAdmin() {
+        PlayerAuthService.UserSession session = Main.getCurrentSession();
+        if (session == null) {
+            return false;
+        }
+        return session.isAdmin();
+    }
+
+    private int currentUserId() {
+        PlayerAuthService.UserSession session = Main.getCurrentSession();
+        if (session == null) {
+            return -1;
+        }
+        return session.id();
+    }
+
     @Override
     public void refresh() {
-        try (Connection c = DBConnection.get(); Statement st = c.createStatement()) {
+        boolean admin = isAdmin();
+        int userId = currentUserId();
+
+        try (Connection c = DBConnection.get()) {
             characters.removeAllItems();
             campaigns.removeAllItems();
-            ResultSet rs = st.executeQuery("SELECT character_id, character_name FROM `Character` ORDER BY character_name");
-            while (rs.next()) characters.addItem(new Choice(rs.getString(1), rs.getString(2) + "  (#" + rs.getString(1) + ")"));
-            rs = st.executeQuery("SELECT campaign_id, campaign_name FROM Campaign ORDER BY campaign_name");
-            while (rs.next()) campaigns.addItem(new Choice(rs.getString(1), rs.getString(2) + "  (#" + rs.getString(1) + ")"));
+
+            String charSql;
+            if (admin) {
+                charSql = "SELECT character_id, character_name FROM `Character` ORDER BY character_name";
+            } else {
+                charSql = "SELECT character_id, character_name FROM `Character` " +
+                          "WHERE user_id = ? OR user_id IS NULL ORDER BY character_name";
+            }
+            try (PreparedStatement ps = c.prepareStatement(charSql)) {
+                if (!admin) {
+                    ps.setInt(1, userId);
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        characters.addItem(new Choice(
+                                rs.getString(1), rs.getString(2) + "  (#" + rs.getString(1) + ")"));
+                    }
+                }
+            }
+
+            String campSql;
+            if (admin) {
+                campSql = "SELECT campaign_id, campaign_name FROM Campaign ORDER BY campaign_name";
+            } else {
+                campSql = "SELECT campaign_id, campaign_name FROM Campaign " +
+                          "WHERE user_id = ? OR user_id IS NULL ORDER BY campaign_name";
+            }
+            try (PreparedStatement ps = c.prepareStatement(campSql)) {
+                if (!admin) {
+                    ps.setInt(1, userId);
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        campaigns.addItem(new Choice(
+                                rs.getString(1), rs.getString(2) + "  (#" + rs.getString(1) + ")"));
+                    }
+                }
+            }
 
             model.setRowCount(0);
-            rs = st.executeQuery(
-                "SELECT cc.character_id, ch.character_name, cc.campaign_id, ca.campaign_name " +
-                "FROM Character_Campaign cc " +
-                "JOIN `Character` ch ON ch.character_id = cc.character_id " +
-                "JOIN Campaign ca ON ca.campaign_id = cc.campaign_id " +
-                "ORDER BY ca.campaign_name, ch.character_name");
-            while (rs.next())
-                model.addRow(new Object[]{rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getString(4)});
+            String rosterSql;
+            if (admin) {
+                rosterSql = "SELECT cc.character_id, ch.character_name, cc.campaign_id, ca.campaign_name " +
+                            "FROM Character_Campaign cc " +
+                            "JOIN `Character` ch ON ch.character_id = cc.character_id " +
+                            "JOIN Campaign ca ON ca.campaign_id = cc.campaign_id " +
+                            "ORDER BY ca.campaign_name, ch.character_name";
+            } else {
+                rosterSql = "SELECT cc.character_id, ch.character_name, cc.campaign_id, ca.campaign_name " +
+                            "FROM Character_Campaign cc " +
+                            "JOIN `Character` ch ON ch.character_id = cc.character_id " +
+                            "JOIN Campaign ca ON ca.campaign_id = cc.campaign_id " +
+                            "WHERE ca.user_id = ? OR ca.user_id IS NULL " +
+                            "ORDER BY ca.campaign_name, ch.character_name";
+            }
+            try (PreparedStatement ps = c.prepareStatement(rosterSql)) {
+                if (!admin) {
+                    ps.setInt(1, userId);
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        model.addRow(new Object[]{rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getString(4)});
+                    }
+                }
+            }
             note(null, false);
         } catch (SQLException e) {
             note("The database could not be reached. Check DBConnection.java and that MySQL is running.", true);
         }
     }
 
+    private boolean canManageCampaign(int campaignId) throws SQLException {
+        if (isAdmin()) {
+            return true;
+        }
+        int userId = currentUserId();
+        String sql = "SELECT COUNT(*) FROM Campaign WHERE campaign_id = ? AND (user_id = ? OR user_id IS NULL)";
+        try (Connection c = DBConnection.get(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, campaignId);
+            ps.setInt(2, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
     private void addLink() {
         Choice ch = (Choice) characters.getSelectedItem();
         Choice ca = (Choice) campaigns.getSelectedItem();
-        if (ch == null || ca == null) { Dialogs.error(this, "Create a character and a campaign first."); return; }
-        if (run("INSERT INTO Character_Campaign (character_id, campaign_id) VALUES (?, ?)",
-                Integer.parseInt(ch.value), Integer.parseInt(ca.value))) note("Character added to the party.", false);
+        if (ch == null || ca == null) {
+            Dialogs.error(this, "Create a character and a campaign first.");
+            return;
+        }
+        int charId = Integer.parseInt(ch.value);
+        int campId = Integer.parseInt(ca.value);
+        try {
+            if (!canManageCampaign(campId)) {
+                Dialogs.error(this, "You can only add party members to your own campaigns.");
+                return;
+            }
+        } catch (SQLException e) {
+            Dialogs.error(this, e.getMessage());
+            return;
+        }
+        if (run("INSERT INTO Character_Campaign (character_id, campaign_id) VALUES (?, ?)", charId, campId)) {
+            note("Character added to the party.", false);
+        }
     }
 
     private void removeLink() {
         int row = grid.getSelectedRow();
-        if (row < 0) { Dialogs.error(this, "Click a row in the list first."); return; }
+        if (row < 0) {
+            Dialogs.error(this, "Click a row in the list first.");
+            return;
+        }
         int r = grid.convertRowIndexToModel(row);
-        if (!Dialogs.confirm(this, "Remove from party?", "This character will leave the selected campaign.", "Remove")) return;
-        if (run("DELETE FROM Character_Campaign WHERE character_id = ? AND campaign_id = ?",
-                (Integer) model.getValueAt(r, 0), (Integer) model.getValueAt(r, 2))) note("Character removed from the party.", false);
+        int charId = (Integer) model.getValueAt(r, 0);
+        int campId = (Integer) model.getValueAt(r, 2);
+        try {
+            if (!canManageCampaign(campId)) {
+                Dialogs.error(this, "You can only remove party members from your own campaigns.");
+                return;
+            }
+        } catch (SQLException e) {
+            Dialogs.error(this, e.getMessage());
+            return;
+        }
+        if (!Dialogs.confirm(this, "Remove from party?",
+                "This character will leave the selected campaign.", "Remove")) {
+            return;
+        }
+        if (run("DELETE FROM Character_Campaign WHERE character_id = ? AND campaign_id = ?", charId, campId)) {
+            note("Character removed from the party.", false);
+        }
     }
 
     private boolean run(String sql, int a, int b) {
+        List<Integer> params = new ArrayList<>();
+        params.add(a);
+        params.add(b);
         try (Connection c = DBConnection.get(); PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setInt(1, a);
-            ps.setInt(2, b);
+            for (int i = 0; i < params.size(); i++) {
+                ps.setInt(i + 1, params.get(i));
+            }
             ps.executeUpdate();
             refresh();
             return true;
         } catch (SQLException e) {
-            Dialogs.error(this, String.valueOf(e.getMessage()).contains("Duplicate")
-                    ? "That character is already in that campaign." : e.getMessage());
+            String message = String.valueOf(e.getMessage());
+            if (message.contains("Duplicate")) {
+                Dialogs.error(this, "That character is already in that campaign.");
+            } else {
+                Dialogs.error(this, message);
+            }
             return false;
         }
     }
 
     private void note(String msg, boolean problem) {
-        status.setForeground(problem ? Theme.CRIMSON : Theme.EMERALD);
-        status.setText(msg == null ? " " : msg);
+        if (problem) {
+            status.setForeground(Theme.CRIMSON);
+        } else {
+            status.setForeground(Theme.EMERALD);
+        }
+        if (msg == null) {
+            status.setText(" ");
+        } else {
+            status.setText(msg);
+        }
     }
 }

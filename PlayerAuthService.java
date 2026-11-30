@@ -171,6 +171,9 @@ public class PlayerAuthService {
     }
 
     private String normalize(String username) {
-        return username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
+        if (username == null) {
+            return "";
+        }
+        return username.trim().toLowerCase(Locale.ROOT);
     }
 }
