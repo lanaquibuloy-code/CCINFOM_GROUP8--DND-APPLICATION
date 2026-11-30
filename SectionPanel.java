@@ -72,7 +72,8 @@ public class SectionPanel extends Theme.NightPanel implements Refreshable {
         current = name;
         cards.show(body, name);
         for (Map.Entry<String, FantasyButton> e : buttons.entrySet())
-            e.getValue().setKind(e.getKey().equals(name) ? FantasyButton.Kind.GOLD : FantasyButton.Kind.NIGHT);
+            if (e.getKey().equals(name)) e.getValue().setKind(FantasyButton.Kind.GOLD);
+            else e.getValue().setKind(FantasyButton.Kind.NIGHT);
         JComponent c = pages.get(name);
         if (c instanceof Refreshable) ((Refreshable) c).refresh();
     }
