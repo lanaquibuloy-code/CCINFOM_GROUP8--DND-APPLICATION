@@ -59,7 +59,11 @@ public final class Theme {
         for (String part : column.split("_")) {
             if (part.isEmpty()) continue;
             if (sb.length() > 0) sb.append(' ');
-            sb.append(part.equalsIgnoreCase("id") ? "ID" : Character.toUpperCase(part.charAt(0)) + part.substring(1));
+            if (part.equalsIgnoreCase("id")) {
+                sb.append("ID");
+            } else {
+                sb.append(Character.toUpperCase(part.charAt(0)) + part.substring(1));
+            }
         }
         return sb.toString();
     }
@@ -78,7 +82,8 @@ public final class Theme {
         List<String> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         for (String word : text.split(" ")) {
-            String test = line.length() == 0 ? word : line + " " + word;
+            String test = word;
+            if (line.length() != 0) test = line + " " + word;
             if (fm.stringWidth(test) > width && line.length() > 0) {
                 lines.add(line.toString());
                 line = new StringBuilder(word);
@@ -217,7 +222,10 @@ public final class Theme {
 
     public static void lock(JComponent c, boolean locked) {
         c.setEnabled(!locked);
-        if (c instanceof JTextComponent) c.setBackground(locked ? PARCH_ALT : PARCH_FIELD);
+        if (c instanceof JTextComponent) {
+            if (locked) c.setBackground(PARCH_ALT);
+            else c.setBackground(PARCH_FIELD);
+        }
     }
 
     public static void digitsOnly(JTextField t) {
@@ -246,13 +254,17 @@ public final class Theme {
         @Override public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                                  boolean sel, boolean focus) {
             super.getListCellRendererComponent(list, value, index, sel, false);
-            String t = value == null ? "" : value.toString();
-            setText(t.isEmpty() ? "(none)" : t);
+            String t = "";
+            if (value != null) t = value.toString();
+            if (t.isEmpty()) t = "(none)";
+            setText(t);
             setFont(serif(Font.PLAIN, 15));
             setBorder(new EmptyBorder(5, 9, 5, 9));
             if (index >= 0) {
-                setBackground(sel ? ARCANE : PARCH_FIELD);
-                setForeground(sel ? Color.WHITE : BROWN);
+                if (sel) setBackground(ARCANE);
+                else setBackground(PARCH_FIELD);
+                if (sel) setForeground(Color.WHITE);
+                else setForeground(BROWN);
             }
             return this;
         }
@@ -263,11 +275,13 @@ public final class Theme {
             JButton b = new JButton() {
                 @Override protected void paintComponent(Graphics g) {
                     Graphics2D g2 = aa(g);
-                    g2.setColor(isEnabled() ? PARCH_DARK : PARCH_ALT);
+                    if (isEnabled()) g2.setColor(PARCH_DARK);
+                    else g2.setColor(PARCH_ALT);
                     g2.fillRect(0, 0, getWidth(), getHeight());
                     g2.setColor(GOLD_DARK);
                     g2.fillRect(0, 0, 1, getHeight());
-                    g2.setColor(isEnabled() ? BROWN : BROWN_SOFT);
+                    if (isEnabled()) g2.setColor(BROWN);
+                    else g2.setColor(BROWN_SOFT);
                     int cx = getWidth() / 2, cy = getHeight() / 2;
                     g2.fill(new Polygon(new int[]{cx - 5, cx + 5, cx}, new int[]{cy - 2, cy - 2, cy + 3}, 3));
                     g2.dispose();
@@ -280,7 +294,8 @@ public final class Theme {
         }
 
         @Override public void paintCurrentValueBackground(Graphics g, Rectangle r, boolean hasFocus) {
-            g.setColor(comboBox.isEnabled() ? PARCH_FIELD : PARCH_ALT);
+            if (comboBox.isEnabled()) g.setColor(PARCH_FIELD);
+            else g.setColor(PARCH_ALT);
             g.fillRect(r.x, r.y, r.width, r.height);
         }
 
@@ -289,8 +304,10 @@ public final class Theme {
             ListCellRenderer<Object> rend = comboBox.getRenderer();
             Component c = rend.getListCellRendererComponent(listBox, comboBox.getSelectedItem(), -1, false, false);
             c.setFont(comboBox.getFont());
-            c.setForeground(comboBox.isEnabled() ? BROWN : BROWN_SOFT);
-            c.setBackground(comboBox.isEnabled() ? PARCH_FIELD : PARCH_ALT);
+            if (comboBox.isEnabled()) c.setForeground(BROWN);
+            else c.setForeground(BROWN_SOFT);
+            if (comboBox.isEnabled()) c.setBackground(PARCH_FIELD);
+            else c.setBackground(PARCH_ALT);
             currentValuePane.paintComponent(g, c, comboBox, r.x, r.y, r.width, r.height, c instanceof JPanel);
         }
 
@@ -323,7 +340,8 @@ public final class Theme {
         @Override protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
             if (r.isEmpty() || !scrollbar.isEnabled()) return;
             Graphics2D g2 = aa(g);
-            g2.setColor(isDragging || isThumbRollover() ? GOLD : GOLD_DARK);
+            if (isDragging || isThumbRollover()) g2.setColor(GOLD);
+            else g2.setColor(GOLD_DARK);
             g2.fillRoundRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4, 8, 8);
             g2.dispose();
         }
@@ -378,11 +396,14 @@ public final class Theme {
             setBorder(new EmptyBorder(0, 12, 0, 12));
             setFont(serif(Font.PLAIN, 14));
             if (!sel) {
-                setBackground(r % 2 == 0 ? PARCH_FIELD : PARCH_ALT);
+                if (r % 2 == 0) setBackground(PARCH_FIELD);
+                else setBackground(PARCH_ALT);
                 setForeground(BROWN);
             }
-            String s = v == null ? "" : v.toString();
-            setToolTipText(s.length() > 28 ? s : null);
+            String s = "";
+            if (v != null) s = v.toString();
+            if (s.length() > 28) setToolTipText(s);
+            else setToolTipText(null);
             return this;
         }
     }
@@ -402,7 +423,9 @@ public final class Theme {
                 if (k.getColumn() == t.convertColumnIndexToModel(c) && k.getSortOrder() != SortOrder.UNSORTED) {
                     setHorizontalTextPosition(LEFT);
                     setIconTextGap(8);
-                    setIcon(arrow(k.getSortOrder() == SortOrder.ASCENDING ? 2 : 3, GOLD, 8));
+                    int direction = 3;
+                    if (k.getSortOrder() == SortOrder.ASCENDING) direction = 2;
+                    setIcon(arrow(direction, GOLD, 8));
                 }
             }
             return this;
