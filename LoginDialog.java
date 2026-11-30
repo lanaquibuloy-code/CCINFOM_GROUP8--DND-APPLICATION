@@ -141,16 +141,19 @@ public class LoginDialog extends JDialog {
         boolean registering = registerModeBox.isSelected();
         emailLabel.setVisible(registering);
         emailField.setVisible(registering);
-        submitButton.setText(registering ? "Register & Enter" : "Sign In");
+        if (registering) submitButton.setText("Register & Enter");
+        else submitButton.setText("Sign In");
         setError(" ");
         pack();
         setLocationRelativeTo(getOwner());
     }
 
     private void handleSubmit() {
-        String username = usernameField.getText() == null ? "" : usernameField.getText().trim();
+        String username = "";
+        if (usernameField.getText() != null) username = usernameField.getText().trim();
         String password = new String(passwordField.getPassword());
-        String email = emailField.getText() == null ? "" : emailField.getText().trim();
+        String email = "";
+        if (emailField.getText() != null) email = emailField.getText().trim();
 
         if (username.isEmpty()) {
             setError("Please enter a username.");
@@ -200,7 +203,11 @@ public class LoginDialog extends JDialog {
     }
 
     private void setError(String msg) {
-        statusLabel.setText(msg == null || msg.isBlank() ? " " : msg);
+        if (msg == null || msg.isBlank()) {
+            statusLabel.setText(" ");
+        } else {
+            statusLabel.setText(msg);
+        }
     }
 
     public PlayerAuthService.UserSession showAndGetSession() {
